@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>小小地铁售票机 · 儿童识字游戏</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script defer src="js/stations.js"></script>
+  <script defer src="js/game-engine.js"></script>
+  <script defer src="js/audio.js"></script>
+  <script defer src="js/map.js"></script>
+  <script defer src="js/app.js"></script>
+</head>
+<body>
+  <main class="kiosk-shell" aria-label="儿童地铁自动售票机">
+    <!-- 顶部售票机门头 -->
+    <header class="kiosk-header">
+      <div class="kiosk-brand">
+        <span class="brand-emblem" aria-hidden="true">
+          <svg viewBox="0 0 40 40" width="32" height="32">
+            <rect x="3" y="3" width="34" height="34" rx="10" fill="#F4B942" />
+            <rect x="9" y="9" width="22" height="17" rx="5" fill="#1A355B" />
+            <rect x="13" y="13" width="14" height="7" rx="2" fill="#E0F2FE" />
+            <circle cx="14" cy="23" r="2" fill="#FDE047" />
+            <circle cx="26" cy="23" r="2" fill="#FDE047" />
+            <line x1="12" y1="32" x2="15" y2="27" stroke="#1A355B" stroke-width="2.6" stroke-linecap="round" />
+            <line x1="28" y1="32" x2="25" y2="27" stroke="#1A355B" stroke-width="2.6" stroke-linecap="round" />
+          </svg>
+        </span>
+        <div class="brand-copy">
+          <h1>小小地铁售票机</h1>
+          <span class="mode-tag">售票机识字模式</span>
+        </div>
+      </div>
+
+      <div class="kiosk-tools">
+        <div class="round-progress" aria-label="本轮出票进度">
+          <div id="progress-dots" class="progress-dots"></div>
+        </div>
+
+        <button type="button" id="btn-wallet" class="tool-btn wallet-btn" aria-label="查看收集的车票">
+          <span class="btn-icon" aria-hidden="true">🎫</span>
+          <span class="btn-label">我的车票</span>
+          <span id="wallet-count" class="wallet-badge">0</span>
+        </button>
+
+        <button type="button" id="btn-mute" class="tool-btn mute-btn" aria-pressed="false" aria-label="声音开关">
+          <span class="btn-icon" aria-hidden="true">🔊</span>
+          <span class="btn-label">声音开</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 售票机内嵌触摸大屏 -->
+    <section class="kiosk-screen" aria-label="购票触摸屏">
+      <!-- 播报目标栏 -->
+      <div class="prompt-panel">
+        <button type="button" id="btn-speak" class="speak-btn" aria-label="再听一遍播报">
+          <span class="speak-icon" aria-hidden="true">
+            <svg viewBox="0 0 36 36" width="32" height="32">
+              <path d="M6 14 H12 L20 7 V29 L12 22 H6 Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+              <path class="wave wave-1" d="M24 13 C26.5 15.5 26.5 20.5 24 23" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" />
+              <path class="wave wave-2" d="M28 9.5 C32 14 32 22 28 26.5" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" />
+            </svg>
+          </span>
+          <span class="speak-caption">再听一遍</span>
+        </button>
+
+        <div class="prompt-center">
+          <div class="prompt-headline" aria-live="polite">
+            <span class="prompt-prefix">去</span>
+            <button type="button" id="target-station-name" class="target-station-pill" title="点我再读一遍">太阳</button>
+            <span class="prompt-suffix">站</span>
+          </div>
+          <div id="feedback-banner" class="feedback-banner is-idle" role="status" aria-live="polite">
+            <span id="feedback-text">请在线路图上点一点车站吧</span>
+          </div>
+        </div>
+
+        <button type="button" id="btn-hint" class="hint-btn" aria-label="给一个小提示">
+          <span class="hint-icon" aria-hidden="true">💡</span>
+          <span class="hint-caption">提示</span>
+        </button>
+      </div>
+
+      <!-- 原创儿童地铁线路示意图 -->
+      <div class="map-stage">
+        <svg id="metro-map-svg" class="metro-map-svg" viewBox="0 0 960 440" preserveAspectRatio="xMidYMid meet" role="img" aria-label="儿童地铁红线与蓝线示意图">
+        </svg>
+      </div>
+    </section>
+
+    <!-- 底部物理取票口机身面板 -->
+    <footer class="kiosk-hardware-deck">
+      <div class="deck-panel deck-left">
+        <div class="led-group">
+          <span id="led-power" class="status-led led-green" aria-hidden="true"></span>
+          <span class="led-label">开机</span>
+        </div>
+        <div class="led-group">
+          <span id="led-print" class="status-led led-amber" aria-hidden="true"></span>
+          <span class="led-label">出票</span>
+        </div>
+      </div>
+
+      <div class="ticket-slot-unit">
+        <div class="slot-header-row">
+          <span class="slot-arrows" aria-hidden="true">▼ ▼ ▼</span>
+          <span class="slot-title">取票口</span>
+          <span class="slot-arrows" aria-hidden="true">▼ ▼ ▼</span>
+        </div>
+        <div class="slot-mouth" aria-hidden="true">
+          <div class="slot-inner-shadow"></div>
+          <div id="slot-stub-preview" class="slot-stub-preview">太阳站</div>
+        </div>
+        <p id="slot-status-text" class="slot-status-text">找对车站后，车票就会从这里吐出来</p>
+      </div>
+
+      <div class="deck-panel deck-right">
+        <button type="button" id="kiosk-nfc-pad" class="nfc-pad" aria-label="儿童刷卡感应区装饰">
+          <span class="nfc-waves" aria-hidden="true">)))</span>
+          <span class="nfc-text">嘀嘀感应</span>
+        </button>
+      </div>
+    </footer>
+
+    <!-- 车票从机器吐出后的放大展示托盘 -->
+    <div id="ticket-stage" class="ticket-stage" hidden role="dialog" aria-modal="true" aria-label="车票吐出来啦">
+      <div id="confetti-layer" class="confetti-layer" aria-hidden="true"></div>
+      <div class="ticket-dispenser-hood">
+        <div class="hood-slot-lip">
+          <span>取票口 · 车票已吐出</span>
+        </div>
+        <div class="ticket-chute">
+          <article id="ticket-paper" class="ticket-paper" title="点一下收好车票">
+            <div id="ticket-header-band" class="ticket-header-band is-red">
+              <span class="ticket-brand-title">小小地铁 · 单程票</span>
+              <span id="ticket-serial" class="ticket-serial">NO.001</span>
+            </div>
+
+            <div class="ticket-body">
+              <div class="ticket-main-info">
+                <span class="ticket-dest-label">目的地车站</span>
+                <h2 id="ticket-station-name" class="ticket-station-name">太阳站</h2>
+                <div class="ticket-meta-row">
+                  <span id="ticket-line-tag" class="ticket-line-tag">红线</span>
+                  <span id="ticket-code" class="ticket-code">R-01</span>
+                </div>
+              </div>
+              <div id="ticket-stamp" class="ticket-stamp" aria-hidden="true"></div>
+            </div>
+
+            <div class="ticket-perforation" aria-hidden="true"></div>
+
+            <div class="ticket-footer">
+              <div class="ticket-barcode" aria-hidden="true">
+                <span></span><span></span><span></span><span></span><span></span>
+                <span></span><span></span><span></span><span></span><span></span>
+                <span></span><span></span><span></span><span></span>
+              </div>
+              <span class="ticket-wish">祝你旅途愉快 ★</span>
+            </div>
+          </article>
+        </div>
+
+        <p id="ticket-milestone-note" class="ticket-milestone-note" hidden></p>
+
+        <button type="button" id="btn-next-station" class="next-station-btn">
+          <span>收好车票 · 下一站</span>
+          <span class="next-arrow" aria-hidden="true">→</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 我的车票收藏本 -->
+    <div id="wallet-modal" class="wallet-modal" hidden role="dialog" aria-modal="true" aria-label="我的车票本">
+      <div class="wallet-dialog">
+        <div class="wallet-dialog-header">
+          <div>
+            <h2>🎫 我的地铁车票本</h2>
+            <p>点一点车票，还能再听一遍站名哦</p>
+          </div>
+          <button type="button" id="btn-wallet-close" class="wallet-close-btn" aria-label="关闭车票本">✕</button>
+        </div>
+        <div id="wallet-empty" class="wallet-empty">
+          还没有车票哦，快在线路图上找到车站买第一张票吧！
+        </div>
+        <div id="wallet-grid" class="wallet-grid"></div>
+      </div>
+    </div>
+  </main>
+</body>
+</html>
