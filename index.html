@@ -3,8 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>小小地铁售票机 · 儿童识字游戏</title>
+  <title>上海地铁小小售票机 · 儿童识字游戏</title>
   <link rel="stylesheet" href="styles.css" />
+  <script defer src="js/network-data.js"></script>
   <script defer src="js/stations.js"></script>
   <script defer src="js/game-engine.js"></script>
   <script defer src="js/audio.js"></script>
@@ -12,28 +13,35 @@
   <script defer src="js/app.js"></script>
 </head>
 <body>
-  <main class="kiosk-shell" aria-label="儿童地铁自动售票机">
+  <main class="kiosk-shell" aria-label="上海地铁儿童自动售票机">
     <!-- 顶部售票机门头 -->
     <header class="kiosk-header">
       <div class="kiosk-brand">
         <span class="brand-emblem" aria-hidden="true">
           <svg viewBox="0 0 40 40" width="32" height="32">
-            <rect x="3" y="3" width="34" height="34" rx="10" fill="#F4B942" />
-            <rect x="9" y="9" width="22" height="17" rx="5" fill="#1A355B" />
-            <rect x="13" y="13" width="14" height="7" rx="2" fill="#E0F2FE" />
-            <circle cx="14" cy="23" r="2" fill="#FDE047" />
-            <circle cx="26" cy="23" r="2" fill="#FDE047" />
-            <line x1="12" y1="32" x2="15" y2="27" stroke="#1A355B" stroke-width="2.6" stroke-linecap="round" />
-            <line x1="28" y1="32" x2="25" y2="27" stroke="#1A355B" stroke-width="2.6" stroke-linecap="round" />
+            <rect x="3" y="3" width="34" height="34" rx="10" fill="#E3002B" />
+            <rect x="9" y="8" width="22" height="18" rx="5.5" fill="#FFFFFF" />
+            <rect x="12.5" y="11.5" width="15" height="7" rx="2" fill="#1A355B" />
+            <rect x="11" y="20.5" width="18" height="2.6" rx="1.3" fill="#E3002B" />
+            <circle cx="14.5" cy="24.4" r="1.4" fill="#F59E0B" />
+            <circle cx="25.5" cy="24.4" r="1.4" fill="#F59E0B" />
+            <line x1="12" y1="33" x2="15.5" y2="27.5" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" />
+            <line x1="28" y1="33" x2="24.5" y2="27.5" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" />
           </svg>
         </span>
         <div class="brand-copy">
-          <h1>小小地铁售票机</h1>
-          <span class="mode-tag">售票机识字模式</span>
+          <h1>上海地铁小小售票机</h1>
+          <span class="mode-tag">真实上海线网 · 识字购票</span>
         </div>
       </div>
 
       <div class="kiosk-tools">
+        <!-- 词库范围切换：启蒙常见站 / 全网车站 -->
+        <div class="pool-switch" role="group" aria-label="出题站名范围">
+          <button type="button" id="btn-pool-starter" class="pool-btn is-active" aria-pressed="true" title="精选常见地标站">启蒙30站</button>
+          <button type="button" id="btn-pool-all" class="pool-btn" aria-pressed="false" title="挑战全部上海地铁车站">全网站</button>
+        </div>
+
         <div class="round-progress" aria-label="本轮出票进度">
           <div id="progress-dots" class="progress-dots"></div>
         </div>
@@ -52,12 +60,12 @@
     </header>
 
     <!-- 售票机内嵌触摸大屏 -->
-    <section class="kiosk-screen" aria-label="购票触摸屏">
+    <section class="kiosk-screen" aria-label="上海地铁购票触摸屏">
       <!-- 播报目标栏 -->
       <div class="prompt-panel">
         <button type="button" id="btn-speak" class="speak-btn" aria-label="再听一遍播报">
           <span class="speak-icon" aria-hidden="true">
-            <svg viewBox="0 0 36 36" width="32" height="32">
+            <svg viewBox="0 0 36 36" width="28" height="28">
               <path d="M6 14 H12 L20 7 V29 L12 22 H6 Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
               <path class="wave wave-1" d="M24 13 C26.5 15.5 26.5 20.5 24 23" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" />
               <path class="wave wave-2" d="M28 9.5 C32 14 32 22 28 26.5" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" />
@@ -69,11 +77,12 @@
         <div class="prompt-center">
           <div class="prompt-headline" aria-live="polite">
             <span class="prompt-prefix">去</span>
-            <button type="button" id="target-station-name" class="target-station-pill" title="点我再读一遍">太阳</button>
-            <span class="prompt-suffix">站</span>
+            <button type="button" id="target-station-name" class="target-station-pill" title="点我再读一遍">人民广场</button>
+            <span id="target-station-suffix" class="prompt-suffix">站</span>
+            <span id="target-line-badges" class="target-line-badges" aria-label="所属地铁线路"></span>
           </div>
           <div id="feedback-banner" class="feedback-banner is-idle" role="status" aria-live="polite">
-            <span id="feedback-text">请在线路图上点一点车站吧</span>
+            <span id="feedback-text">请在上海地铁线路图上找到并点一点车站吧</span>
           </div>
         </div>
 
@@ -83,11 +92,50 @@
         </button>
       </div>
 
-      <!-- 原创儿童地铁线路示意图 -->
+      <!-- 主舞台：真实上海地铁全网互动图 & 售票机单线大字视图 -->
       <div class="map-stage">
-        <svg id="metro-map-svg" class="metro-map-svg" viewBox="0 0 960 440" preserveAspectRatio="xMidYMid meet" role="img" aria-label="儿童地铁红线与蓝线示意图">
-        </svg>
+        <!-- 视图 1：真实上海地铁核心线网总图 -->
+        <div id="network-map-pane" class="network-map-pane">
+          <svg id="metro-map-svg" class="metro-map-svg" viewBox="0 0 2200 1180" preserveAspectRatio="xMidYMid meet" role="img" aria-label="上海轨道交通线网示意图（1至18号线、浦江线、磁浮线、市域机场线）">
+          </svg>
+
+          <!-- 地图缩放控制按钮（触屏大按键） -->
+          <div class="map-zoom-controls" role="group" aria-label="线路图缩放控制">
+            <button type="button" id="btn-zoom-in" class="zoom-btn" title="放大线路图" aria-label="放大线路图">＋</button>
+            <button type="button" id="btn-zoom-out" class="zoom-btn" title="缩小线路图" aria-label="缩小线路图">－</button>
+            <button type="button" id="btn-zoom-reset" class="zoom-btn zoom-reset-btn" title="回到完整全网图" aria-label="回到全网图">全图</button>
+          </div>
+
+          <div class="map-legend-chip" aria-hidden="true">
+            <span>先看这一站附近 · 字更大更好认</span>
+          </div>
+        </div>
+
+        <!-- 视图 2：上海地铁售票机单线超大字购票视图 -->
+        <div id="line-detail-pane" class="line-detail-pane" hidden aria-label="单线大字选站视图">
+          <div id="line-detail-banner" class="line-detail-banner">
+            <div class="line-detail-title-wrap">
+              <span id="line-detail-badge" class="line-detail-badge">1</span>
+              <div>
+                <h2 id="line-detail-name" class="line-detail-name">上海地铁 1号线</h2>
+                <p id="line-detail-summary" class="line-detail-summary">上海南站 ↔ 上海火车站</p>
+              </div>
+            </div>
+            <button type="button" id="btn-back-network" class="back-network-btn">
+              <span>🗺️ 返回全网图</span>
+            </button>
+          </div>
+          <div id="line-station-grid" class="line-station-grid" role="list"></div>
+        </div>
       </div>
+
+      <!-- 真实上海地铁自动售票机底部彩色线路快选条 -->
+      <nav id="line-selector-bar" class="line-selector-bar" aria-label="按上海地铁线路快速选站">
+        <button type="button" class="line-tab is-active" data-line-view="all">
+          <span class="line-tab-dot is-all" aria-hidden="true">全</span>
+          <span>全网图</span>
+        </button>
+      </nav>
     </section>
 
     <!-- 底部物理取票口机身面板 -->
@@ -111,13 +159,13 @@
         </div>
         <div class="slot-mouth" aria-hidden="true">
           <div class="slot-inner-shadow"></div>
-          <div id="slot-stub-preview" class="slot-stub-preview">太阳站</div>
+          <div id="slot-stub-preview" class="slot-stub-preview">人民广场站</div>
         </div>
-        <p id="slot-status-text" class="slot-status-text">找对车站后，车票就会从这里吐出来</p>
+        <p id="slot-status-text" class="slot-status-text">找对上海地铁车站后，单程票就会从这里吐出来</p>
       </div>
 
       <div class="deck-panel deck-right">
-        <button type="button" id="kiosk-nfc-pad" class="nfc-pad" aria-label="儿童刷卡感应区装饰">
+        <button type="button" id="kiosk-nfc-pad" class="nfc-pad" aria-label="儿童交通卡感应区装饰">
           <span class="nfc-waves" aria-hidden="true">)))</span>
           <span class="nfc-text">嘀嘀感应</span>
         </button>
@@ -125,26 +173,26 @@
     </footer>
 
     <!-- 车票从机器吐出后的放大展示托盘 -->
-    <div id="ticket-stage" class="ticket-stage" hidden role="dialog" aria-modal="true" aria-label="车票吐出来啦">
+    <div id="ticket-stage" class="ticket-stage" hidden role="dialog" aria-modal="true" aria-label="上海地铁单程票已吐出">
       <div id="confetti-layer" class="confetti-layer" aria-hidden="true"></div>
       <div class="ticket-dispenser-hood">
         <div class="hood-slot-lip">
-          <span>取票口 · 车票已吐出</span>
+          <span>取票口 · 上海地铁单程票已吐出</span>
         </div>
         <div class="ticket-chute">
           <article id="ticket-paper" class="ticket-paper" title="点一下收好车票">
-            <div id="ticket-header-band" class="ticket-header-band is-red">
-              <span class="ticket-brand-title">小小地铁 · 单程票</span>
-              <span id="ticket-serial" class="ticket-serial">NO.001</span>
+            <div id="ticket-header-band" class="ticket-header-band">
+              <span class="ticket-brand-title">上海地铁 · 单程票</span>
+              <span id="ticket-serial" class="ticket-serial">SH-001</span>
             </div>
 
             <div class="ticket-body">
               <div class="ticket-main-info">
                 <span class="ticket-dest-label">目的地车站</span>
-                <h2 id="ticket-station-name" class="ticket-station-name">太阳站</h2>
+                <h2 id="ticket-station-name" class="ticket-station-name">人民广场站</h2>
                 <div class="ticket-meta-row">
-                  <span id="ticket-line-tag" class="ticket-line-tag">红线</span>
-                  <span id="ticket-code" class="ticket-code">R-01</span>
+                  <span id="ticket-line-pills" class="ticket-line-pills"></span>
+                  <span id="ticket-line-tag" class="ticket-line-tag">1号线 · 2号线 · 8号线 换乘站</span>
                 </div>
               </div>
               <div id="ticket-stamp" class="ticket-stamp" aria-hidden="true"></div>
@@ -158,7 +206,7 @@
                 <span></span><span></span><span></span><span></span><span></span>
                 <span></span><span></span><span></span><span></span>
               </div>
-              <span class="ticket-wish">祝你旅途愉快 ★</span>
+              <span class="ticket-wish">儿童识字体验票 ★</span>
             </div>
           </article>
         </div>
@@ -173,17 +221,17 @@
     </div>
 
     <!-- 我的车票收藏本 -->
-    <div id="wallet-modal" class="wallet-modal" hidden role="dialog" aria-modal="true" aria-label="我的车票本">
+    <div id="wallet-modal" class="wallet-modal" hidden role="dialog" aria-modal="true" aria-label="我的上海地铁车票本">
       <div class="wallet-dialog">
         <div class="wallet-dialog-header">
           <div>
-            <h2>🎫 我的地铁车票本</h2>
+            <h2>🎫 我的上海地铁车票本</h2>
             <p>点一点车票，还能再听一遍站名哦</p>
           </div>
           <button type="button" id="btn-wallet-close" class="wallet-close-btn" aria-label="关闭车票本">✕</button>
         </div>
         <div id="wallet-empty" class="wallet-empty">
-          还没有车票哦，快在线路图上找到车站买第一张票吧！
+          还没有车票哦，快在上海地铁线路图上找到车站买第一张票吧！
         </div>
         <div id="wallet-grid" class="wallet-grid"></div>
       </div>

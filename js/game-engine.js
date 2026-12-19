@@ -27,10 +27,11 @@
   function createGameEngine(options) {
     const opts = options || {};
     const rng = typeof opts.rng === 'function' ? opts.rng : Math.random;
-    const allIds = Data.STATIONS.map(function (s) { return s.id; });
 
     const state = {
       phase: 'asking', // 'asking' | 'dispensing' | 'ticket_ready'
+      poolMode: opts.poolMode || 'starter', // 'starter' | 'all' | 'line'
+      focusLineId: opts.focusLineId || null,
       bag: [],
       currentStationId: null,
       lastStationId: null,
@@ -40,10 +41,18 @@
       ticketSerial: 0
     };
 
+    function getActivePoolIds() {
+      const stations = Data.getStationsForPool(state.poolMode, state.focusLineId);
+      if (stations.length > 0) {
+        return stations.map(function (s) { return s.id; });
+      }
+      return Data.STATIONS.map(function (s) { return s.id; });
+    }
+
     function refillBag(avoidFirstId) {
-      const fresh = shuffleIds(allIds, rng);
+      const poolIds = getActivePoolIds();
+      const fresh = shuffleIds(poolIds, rng);
       if (avoidFirstId && fresh.length > 1 && fresh[0] === avoidFirstId) {
-        // 避免新的一轮第一题和上一题相同
         const swapIdx = 1 + Math.floor(rng() * (fresh.length - 1));
         const tmp = fresh[0];
         fresh[0] = fresh[swapIdx];
@@ -63,6 +72,14 @@
       state.hintVisible = false;
       state.phase = 'asking';
       return Data.getStationById(nextId);
+    }
+
+    function setPoolMode(nextMode, focusLineId) {
+      const normalized = (nextMode === 'all' || nextMode === 'line') ? nextMode : 'starter';
+      state.poolMode = normalized;
+      state.focusLineId = normalized === 'line' ? (focusLineId || null) : null;
+      state.bag = [];
+      return nextQuestion();
     }
 
     function getCurrentStation() {
@@ -90,13 +107,14 @@
         state.ticketSerial += 1;
         const ticket = {
           serial: state.ticketSerial,
-          serialText: 'NO.' + String(state.ticketSerial).padStart(3, '0'),
+          serialText: 'SH-' + String(state.ticketSerial).padStart(3, '0'),
           stationId: target.id,
           stationName: target.name,
           lines: target.lines.slice(),
           isTransfer: target.isTransfer,
           lineLabel: Data.getLineLabel(target),
-          ticketCode: target.ticketCode
+          ticketCode: target.ticketCode,
+          stamp: target.stamp
         };
         state.tickets.push(ticket);
         const isMilestone = state.tickets.length > 0 && state.tickets.length % ROUND_MILESTONE === 0;
@@ -132,6 +150,9 @@
     function getSnapshot() {
       return {
         phase: state.phase,
+        poolMode: state.poolMode,
+        focusLineId: state.focusLineId,
+        poolSize: getActivePoolIds().length,
         currentStation: getCurrentStation(),
         wrongAttemptsOnCurrent: state.wrongAttemptsOnCurrent,
         hintVisible: state.hintVisible,
@@ -147,6 +168,7 @@
 
     return {
       nextQuestion: nextQuestion,
+      setPoolMode: setPoolMode,
       getCurrentStation: getCurrentStation,
       selectStation: selectStation,
       requestHint: requestHint,
