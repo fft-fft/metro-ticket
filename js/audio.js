@@ -14,19 +14,15 @@
       const voices = window.speechSynthesis.getVoices() || [];
       if (!voices.length) return null;
 
-      // 优先选择更自然、适合小朋友听的中文普通话声音
+      // 优先选择清晰自然的中文普通话语音
       const preferredPatterns = [
-        /flo\s*\(.*中国大陆/i,
-        /语舒/i,
-        /sandy\s*\(.*中国大陆/i,
-        /shelley\s*\(.*中国大陆/i,
-        /tingting|婷婷/i,
-        /xiaoxiao|晓晓/i,
+        /tingting/i,
+        /xiaoxiao/i,
+        /yunjian/i,
         /google.*普通话/i,
-        /google.*zh[-_]?cn/i,
-        /enhanced|premium|neural|natural/i,
+        /google.*zh/i,
         /sinji/i,
-        /meijia|美佳|美嘉/i
+        /meijia/i
       ];
 
       const zhVoices = voices.filter(function (v) {
@@ -41,21 +37,14 @@
       const pool = zhCnVoices.length ? zhCnVoices : zhVoices;
       if (!pool.length) return null;
 
-      const avoid = /grandpa|grandma|rocko|reed|eddy|男|male/i;
-      const friendly = pool.filter(function (v) {
-        return !avoid.test(v.name || '');
-      });
-      const ranked = friendly.length ? friendly : pool;
-
       for (let i = 0; i < preferredPatterns.length; i++) {
-        const matched = ranked.find(function (v) {
+        const matched = pool.find(function (v) {
           return preferredPatterns[i].test(v.name || '');
         });
         if (matched) return matched;
       }
 
-      const localFriendly = ranked.find(function (v) { return v.localService; });
-      return localFriendly || ranked[0];
+      return pool[0];
     }
 
     if (speechSupported) {
@@ -170,7 +159,7 @@
         window.speechSynthesis.cancel();
         const utter = new SpeechSynthesisUtterance(text);
         utter.lang = 'zh-CN';
-        utter.rate = 0.82;
+        utter.rate = 0.88;
         utter.pitch = 1.06;
         utter.volume = 1.0;
 
