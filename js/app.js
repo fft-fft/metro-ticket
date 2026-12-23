@@ -480,6 +480,9 @@
       }
 
       if (result.status === 'correct') {
+        if (window.MetroAnalytics && MetroAnalytics.questionCompleted) {
+          MetroAnalytics.questionCompleted(engine.getSnapshot().poolMode);
+        }
         audio.playMetroChime();
         mapController.showCorrectFeedback(result.target.id);
         if (lineCardNodes[result.target.id]) {
@@ -672,6 +675,9 @@
 
     // 渲染首题并尝试自动朗读
     renderCurrentQuestion(true);
+    if (window.MetroAnalytics && MetroAnalytics.gameStarted) {
+      MetroAnalytics.gameStarted(engine.getSnapshot().poolMode);
+    }
   }
 
   if (document.readyState === 'loading') {
