@@ -10,7 +10,6 @@
   'use strict';
 
   const ROUND_MILESTONE = 5;
-  const HINT_AFTER_WRONG_ATTEMPTS = 3;
 
   function shuffleIds(ids, rng) {
     const random = typeof rng === 'function' ? rng : Math.random;
@@ -36,7 +35,6 @@
       currentStationId: null,
       lastStationId: null,
       wrongAttemptsOnCurrent: 0,
-      hintVisible: false,
       tickets: [],
       ticketSerial: 0
     };
@@ -69,7 +67,6 @@
       state.lastStationId = state.currentStationId;
       state.currentStationId = nextId;
       state.wrongAttemptsOnCurrent = 0;
-      state.hintVisible = false;
       state.phase = 'asking';
       return Data.getStationById(nextId);
     }
@@ -84,12 +81,6 @@
 
     function getCurrentStation() {
       return Data.getStationById(state.currentStationId);
-    }
-
-    function requestHint() {
-      if (state.phase !== 'asking') return false;
-      state.hintVisible = true;
-      return true;
     }
 
     function selectStation(stationId) {
@@ -128,16 +119,11 @@
       }
 
       state.wrongAttemptsOnCurrent += 1;
-      const shouldShowHint = state.wrongAttemptsOnCurrent >= HINT_AFTER_WRONG_ATTEMPTS;
-      if (shouldShowHint) {
-        state.hintVisible = true;
-      }
       return {
         status: 'wrong',
         tapped: tapped,
         target: target,
-        wrongAttempts: state.wrongAttemptsOnCurrent,
-        hintVisible: state.hintVisible
+        wrongAttempts: state.wrongAttemptsOnCurrent
       };
     }
 
@@ -155,7 +141,6 @@
         poolSize: getActivePoolIds().length,
         currentStation: getCurrentStation(),
         wrongAttemptsOnCurrent: state.wrongAttemptsOnCurrent,
-        hintVisible: state.hintVisible,
         tickets: state.tickets.slice(),
         totalTickets: state.tickets.length,
         roundProgress: state.tickets.length % ROUND_MILESTONE,
@@ -171,7 +156,6 @@
       setPoolMode: setPoolMode,
       getCurrentStation: getCurrentStation,
       selectStation: selectStation,
-      requestHint: requestHint,
       markTicketReady: markTicketReady,
       getSnapshot: getSnapshot
     };
@@ -179,7 +163,6 @@
 
   return {
     ROUND_MILESTONE: ROUND_MILESTONE,
-    HINT_AFTER_WRONG_ATTEMPTS: HINT_AFTER_WRONG_ATTEMPTS,
     createGameEngine: createGameEngine
   };
 }));
