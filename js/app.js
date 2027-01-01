@@ -60,7 +60,6 @@
     const targetSuffixEl = document.getElementById('target-station-suffix');
     const targetLineBadgesEl = document.getElementById('target-line-badges');
     const speakBtn = document.getElementById('btn-speak');
-    const hintBtn = document.getElementById('btn-hint');
     const muteBtn = document.getElementById('btn-mute');
     const walletBtn = document.getElementById('btn-wallet');
     const walletCountEl = document.getElementById('wallet-count');
@@ -214,11 +213,6 @@
         lineStationGrid.appendChild(card);
       });
 
-      // 若当前处于提示状态且目标站就在本线，立即同步点亮
-      const snap = engine.getSnapshot();
-      if (snap.hintVisible && snap.currentStation && lineCardNodes[snap.currentStation.id]) {
-        lineCardNodes[snap.currentStation.id].classList.add('is-hint');
-      }
     }
 
     function switchMapView(viewId) {
@@ -226,15 +220,12 @@
       if (viewId === 'all') {
         networkMapPane.hidden = false;
         lineDetailPane.hidden = true;
-        const current = engine.getCurrentStation();
-        if (current) mapController.focusStation(current.id);
       } else {
         networkMapPane.hidden = true;
         lineDetailPane.hidden = false;
         renderLineDetailView(viewId);
       }
-      const snap = engine.getSnapshot();
-      updateLineTabStates(snap.hintVisible && snap.currentStation ? snap.currentStation.lines : []);
+      updateLineTabStates([]);
     }
 
     function setFeedback(kind, message) {
@@ -303,15 +294,12 @@
       mapController.clearTransientStates();
       clearLineCardStates();
       updateLineTabStates([]);
-      if (activeLineView === 'all') {
-        mapController.focusStation(station.id);
-      }
 
       const lineNamesText = station.lines.map(function (lid) {
         const line = Data.getLineById(lid);
         return line ? line.name : String(lid);
       }).join(' / ');
-      setFeedback('idle', '请找找 ' + lineNamesText + ' 上的「' + Data.formatStationTitle(station) + '」。图上先看这一站附近，字比较大');
+      setFeedback('idle', '请找找 ' + lineNamesText + ' 上的「' + Data.formatStationTitle(station) + '」，可以放大地图或切换线路查看');
 
       slotLedPrint.classList.remove('is-printing', 'is-ready');
       slotStatusText.textContent = '找对上海地铁车站后，单程票就会从这里吐出来';
@@ -322,39 +310,6 @@
 
       if (shouldSpeak) {
         speakPrompt(station);
-      }
-    }
-
-    function triggerHintDisplay(station, fromButton) {
-      if (!station) return;
-      updateLineTabStates(station.lines);
-
-      if (activeLineView === 'all') {
-        mapController.showHint(station.id, true);
-      } else if (lineCardNodes[station.id]) {
-        clearLineCardStates();
-        const card = lineCardNodes[station.id];
-        card.classList.add('is-hint');
-        if (typeof card.scrollIntoView === 'function') {
-          card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        }
-      } else {
-        // 当前在别的线路视图里，自动切到目标站所在第一条线路并高亮
-        const primaryLineId = station.lines[0];
-        switchMapView(primaryLineId);
-        if (lineCardNodes[station.id]) {
-          lineCardNodes[station.id].classList.add('is-hint');
-          if (typeof lineCardNodes[station.id].scrollIntoView === 'function') {
-            lineCardNodes[station.id].scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-          }
-        }
-      }
-
-      if (fromButton) {
-        const hintLine = Data.getLineById(station.lines[0]);
-        const lineHint = hintLine ? hintLine.name : String(station.lines[0]);
-        setFeedback('idle', '发光的地方就是 ' + lineHint + ' 的「' + Data.formatStationTitle(station) + '」哦，快点一点它吧！');
-        speakPrompt(station, '发光的地方在' + lineHint + '，去' + Data.formatSpokenTitle(station));
       }
     }
 
@@ -467,10 +422,6 @@
 
         const gentleMsg = '这里是「' + Data.formatStationTitle(result.tapped) + '」哦，我们再找找「' + Data.formatStationTitle(result.target) + '」吧！';
         setFeedback('gentle', gentleMsg);
-
-        if (result.hintVisible) {
-          triggerHintDisplay(result.target, false);
-        }
 
         speakPrompt(
           result.target,
@@ -622,15 +573,6 @@
       const station = engine.getCurrentStation();
       audio.playSoftTap();
       speakPrompt(station);
-    });
-
-    hintBtn.addEventListener('click', function () {
-      const station = engine.getCurrentStation();
-      if (!station) return;
-      if (engine.requestHint()) {
-        audio.playSoftTap();
-        triggerHintDisplay(station, true);
-      }
     });
 
     muteBtn.addEventListener('click', function () {

@@ -121,7 +121,7 @@ test('启蒙30站与全网站切换：连续随机出题不重复，且切换保
   assert.equal(engine.getSnapshot().poolSize, 417);
 });
 
-test('点错温和提示不惩罚，连续 3 次自动开启柔和提示光环', () => {
+test('连续点错不惩罚，也不会自动揭示答案', () => {
   const engine = Engine.createGameEngine({ rng: () => 0.25 });
   const target = engine.getCurrentStation();
   const wrongStation = Data.STATIONS.find((s) => s.id !== target.id);
@@ -129,17 +129,15 @@ test('点错温和提示不惩罚，连续 3 次自动开启柔和提示光环',
   const r1 = engine.selectStation(wrongStation.id);
   assert.equal(r1.status, 'wrong');
   assert.equal(r1.tapped.id, wrongStation.id);
-  assert.equal(r1.hintVisible, false);
   assert.equal(engine.getSnapshot().totalTickets, 0);
 
   const r2 = engine.selectStation(wrongStation.id);
   assert.equal(r2.status, 'wrong');
-  assert.equal(r2.hintVisible, false);
 
   const r3 = engine.selectStation(wrongStation.id);
   assert.equal(r3.status, 'wrong');
-  assert.equal(r3.hintVisible, true);
-  assert.equal(engine.getSnapshot().hintVisible, true);
+  assert.equal(r3.wrongAttempts, 3);
+  assert.equal(engine.getSnapshot().totalTickets, 0);
 });
 
 test('点对车站正确出票、票面信息完整且支持连续多轮', () => {
